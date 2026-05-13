@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -28,6 +29,7 @@ import com.example.acips.presentation.component.AcipsPrimaryButton
 import com.example.acips.presentation.component.AcipsSecondaryButton
 import com.example.acips.presentation.viewmodel.ScannerViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private val LABEL_MAP = mapOf(
     "tipo_documento" to "Tipo de documento",
@@ -53,6 +55,8 @@ private val LABEL_MAP = mapOf(
 fun ValidationResultScreen(onNavigate: (String) -> Unit, vm: ScannerViewModel = hiltViewModel()) {
     val state by vm.state.collectAsState()
     val result = state.result
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     if (result == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -72,6 +76,8 @@ fun ValidationResultScreen(onNavigate: (String) -> Unit, vm: ScannerViewModel = 
     var dataVisible by remember { mutableStateOf(false) }
     var actionsVisible by remember { mutableStateOf(false) }
     var dataExpanded by remember { mutableStateOf(true) }
+    var isSaving by remember { mutableStateOf(false) }
+    var saveError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         delay(80); headerVisible = true
@@ -88,6 +94,14 @@ fun ValidationResultScreen(onNavigate: (String) -> Unit, vm: ScannerViewModel = 
 
     val extractedData = result.datosExtraidos.filter { (k, v) ->
         k != "tipo_documento" && v.toString().isNotBlank()
+    }
+    var editableData by remember(result) {
+        mutableStateOf(
+            buildMap {
+                extractedData.forEach { (key, value) -> put(key, value.toString()) }
+                result.missingFields.forEach { field -> putIfAbsent(field, "") }
+            }
+        )
     }
 
     Column(
@@ -200,28 +214,36 @@ fun ValidationResultScreen(onNavigate: (String) -> Unit, vm: ScannerViewModel = 
                                     modifier = Modifier.padding(horizontal = 16.dp),
                                     color = AppColors.BorderLight
                                 )
-                                extractedData.entries.forEachIndexed { i, (key, value) ->
-                                    Row(
+                                editableData.entries.forEachIndexed { i, (key, value) ->
+                                    Column(
                                         modifier = Modifier.fillMaxWidth()
                                             .padding(horizontal = 16.dp, vertical = 10.dp),
-                                        verticalAlignment = Alignment.Top,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         Text(
                                             LABEL_MAP[key] ?: key.replace("_", " ").replaceFirstChar { it.uppercase() },
                                             fontSize = 13.sp,
                                             color = AppColors.TextSecondary,
-                                            modifier = Modifier.weight(1f)
                                         )
-                                        Text(
-                                            value.toString(),
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            color = AppColors.TextPrimary,
-                                            modifier = Modifier.weight(1.5f)
+                                        OutlinedTextField(
+                                            value = value,
+                                            onValueChange = { newValue ->
+                                                editableData = editableData.toMutableMap().apply {
+                                                    put(key, newValue)
+                                                }
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            singleLine = key !in setOf("domicilio"),
+                                            textStyle = LocalTextStyle.current.copy(fontSize = 14.sp),
+                                            colors = OutlinedTextFieldDefaults.colors(
+                                                focusedBorderColor = AppColors.Primary,
+                                                unfocusedBorderColor = AppColors.BorderLight,
+                                                focusedLabelColor = AppColors.Primary,
+                                                cursorColor = AppColors.Primary
+                                            )
                                         )
                                     }
-                                    if (i < extractedData.size - 1) {
+                                    if (i < editableData.size - 1) {
                                         HorizontalDivider(
                                             modifier = Modifier.padding(horizontal = 16.dp),
                                             color = AppColors.BorderLight
@@ -305,18 +327,38 @@ fun ValidationResultScreen(onNavigate: (String) -> Unit, vm: ScannerViewModel = 
             enter = fadeIn(tween(350)) + slideInVertically(tween(350)) { 40 }
         ) {
             Column(modifier = Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (isValid) {
-                    AcipsPrimaryButton(
-                        text = "Validar otro documento",
-                        onClick = { vm.reset(); onNavigate(AppRoutes.SCANNER) }
-                    )
-                    AcipsSecondaryButton(
-                        text = "Ver mis documentos",
-                        onClick = { onNavigate(AppRoutes.WALLET) }
-                    )
-                } else {
-                    AcipsPrimaryButton(text = "Volver a escanear", onClick = { vm.reset(); onNavigate(AppRoutes.SCANNER) })
-                    AcipsSecondaryButton(text = "Necesito ayuda", onClick = { onNavigate(AppRoutes.CHATBOT) })
+                saveError?.let { message ->
+                    Text(message, color = AppColors.Error, fontSize = 13.sp, lineHeight = 18.sp)
+                }
+                AcipsPrimaryButton(
+                    text = if (isSaving) "Guardando..." else "Guardar documento verificado",
+                    enabled = !isSaving,
+                    onClick = {
+                        scope.launch {
+                            isSaving = true
+                            saveError = null
+                            try {
+                                vm.confirmVerifiedDocument(
+                                    context = context,
+                                    correctedData = editableData
+                                )
+                                onNavigate(AppRoutes.WALLET)
+                            } catch (exc: Exception) {
+                                saveError = exc.message ?: "No se pudo guardar el documento."
+                            } finally {
+                                isSaving = false
+                            }
+                        }
+                    }
+                )
+                AcipsSecondaryButton(
+                    text = "Volver a escanear",
+                    onClick = { vm.reset(); onNavigate(AppRoutes.SCANNER) }
+                )
+                if (!isValid) {
+                    TextButton(onClick = { onNavigate(AppRoutes.CHATBOT) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Necesito ayuda", color = AppColors.Primary, fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
         }

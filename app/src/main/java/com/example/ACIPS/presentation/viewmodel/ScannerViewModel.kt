@@ -103,6 +103,42 @@ class ScannerViewModel @Inject constructor(
         }
     }
 
+    suspend fun confirmVerifiedDocument(
+        context: Context,
+        correctedData: Map<String, Any>
+    ): ValidationResult {
+        val uri = _state.value.capturedUri
+            ?: throw IllegalStateException("No hay una imagen pendiente por guardar.")
+
+        _state.value = _state.value.copy(
+            phase = ScannerPhase.VALIDATING,
+            progress = 0.9f,
+            error = null
+        )
+
+        return try {
+            val savedResult = repository.confirmarDocumento(
+                uri = uri,
+                documentType = _state.value.documentType,
+                context = context,
+                datosCorregidos = correctedData
+            )
+            _state.value = _state.value.copy(
+                phase = ScannerPhase.DONE,
+                progress = 1f,
+                result = savedResult
+            )
+            savedResult
+        } catch (exc: Exception) {
+            val msg = exc.message?.takeIf { it.isNotBlank() } ?: ""
+            _state.value = _state.value.copy(
+                phase = ScannerPhase.ERROR,
+                error = mapErrorMessage(msg)
+            )
+            throw exc
+        }
+    }
+
     fun reset() {
         _state.value = ScannerState()
         isProcessing = false

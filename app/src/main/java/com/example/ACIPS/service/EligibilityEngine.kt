@@ -93,13 +93,13 @@ class EligibilityEngine @Inject constructor(
 
         if (req.tienePensionFormal == false) {
             totalWeight += 20
-            val passed = !profile.tienePensionFormal
+            val passed = !profile.tienePensionFormal && !profile.tieneSeguridadSocial
             if (passed) passedWeight += 20
             checks += EligibilityCheck(
-                label = "Sin pensión formal",
+                label = "Sin seguridad social formal",
                 passed = passed,
                 critical = false,
-                message = if (passed) "No tienes pensión formal — cumples este requisito" else "Ya tienes una pensión formal activa"
+                message = if (passed) "No registras IMSS, ISSSTE o pension formal" else "Registras seguridad social o pension formal"
             )
         }
 
@@ -115,6 +115,105 @@ class EligibilityEngine @Inject constructor(
                     message = if (passed) "Tus ingresos están dentro del límite" else "Tus ingresos podrían exceder el límite"
                 )
             }
+        }
+
+        if (program.categoria == "educacion") {
+            totalWeight += 30
+            val passed = profile.estudia
+            if (passed) passedWeight += 30
+            checks += EligibilityCheck(
+                label = "Estudiante activo",
+                passed = passed,
+                critical = true,
+                message = if (passed) "Estudias actualmente" else "Este apoyo requiere estar estudiando"
+            )
+        }
+
+        if (program.id == "jovenes_construyendo_futuro") {
+            totalWeight += 35
+            val passed = !profile.estudia && profile.situacionLaboral == "desempleado"
+            if (passed) passedWeight += 35
+            checks += EligibilityCheck(
+                label = "No estudia ni trabaja",
+                passed = passed,
+                critical = true,
+                message = if (passed) "Cumples la condicion laboral del programa" else "Este programa es para jovenes que no estudian ni trabajan"
+            )
+        }
+
+        val ruralProgram = program.categoria == "campo" ||
+            req.municipiosAplicables in setOf("municipios_rurales", "municipios_agricolas")
+        if (ruralProgram) {
+            totalWeight += 35
+            val passed = profile.viveZonaRural
+            if (passed) passedWeight += 35
+            checks += EligibilityCheck(
+                label = "Zona rural",
+                passed = passed,
+                critical = true,
+                message = if (passed) "Vives en zona rural" else "Este apoyo esta orientado a zonas rurales o agricolas"
+            )
+        }
+
+        if (program.documentosRequeridos.any { it.contains("tierra") }) {
+            totalWeight += 25
+            val passed = profile.tieneTierraAgricola
+            if (passed) passedWeight += 25
+            checks += EligibilityCheck(
+                label = "Tierra agricola",
+                passed = passed,
+                critical = true,
+                message = if (passed) "Cuentas con tierra agricola" else "Este apoyo pide acreditar tierra o parcela"
+            )
+        }
+
+        if (program.id == "fertilizantes") {
+            totalWeight += 15
+            val passed = profile.produceMaizFrijol
+            if (passed) passedWeight += 15
+            checks += EligibilityCheck(
+                label = "Produccion agricola basica",
+                passed = passed,
+                critical = false,
+                message = if (passed) "Produces maiz o frijol" else "Podria requerir produccion de cultivos prioritarios"
+            )
+        }
+
+        if (program.categoria == "mujeres") {
+            totalWeight += 35
+            val passed = profile.sexo == "F" && profile.numeroHijos > 0 && profile.jefaHogar
+            if (passed) passedWeight += 35
+            checks += EligibilityCheck(
+                label = "Jefa de hogar con hijos",
+                passed = passed,
+                critical = true,
+                message = if (passed) "Coincides con el perfil familiar solicitado" else "Este apoyo prioriza jefas de hogar con hijos"
+            )
+        }
+
+        if (program.categoria == "vivienda") {
+            totalWeight += 35
+            val passed = profile.viviendaPrecaria && !profile.recibioSubsidioVivienda
+            if (passed) passedWeight += 35
+            checks += EligibilityCheck(
+                label = "Vivienda prioritaria",
+                passed = passed,
+                critical = true,
+                message = if (passed) "Tu vivienda puede entrar a revision prioritaria" else "El apoyo prioriza vivienda precaria sin subsidio previo"
+            )
+        }
+
+        if (program.categoria == "microempresa") {
+            totalWeight += 30
+            val passed = profile.tieneMicronegocio ||
+                profile.situacionLaboral in setOf("empleado_informal", "independiente")
+            if (passed) passedWeight += 30
+            checks += EligibilityCheck(
+                label = "Actividad propia o micronegocio",
+                passed = passed,
+                critical = true,
+                message = if (passed) "Tienes actividad propia compatible" else "Este apoyo requiere micronegocio o actividad independiente"
+            )
         }
 
         if (totalWeight == 0) {

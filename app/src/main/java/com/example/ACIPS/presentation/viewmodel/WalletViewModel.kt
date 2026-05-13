@@ -66,6 +66,20 @@ class WalletViewModel @Inject constructor(
         )
     }
 
+    fun deleteDocument(docId: String) {
+        viewModelScope.launch {
+            try {
+                repository.eliminarDocumento(docId)
+                _state.value = _state.value.copy(
+                    documents = _state.value.documents.filterNot { it.id == docId },
+                    error = null
+                )
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(error = "No se pudo borrar el documento")
+            }
+        }
+    }
+
     val filteredDocuments: List<DocumentModel>
         get() = _state.value.filterStatus?.let { filter ->
             _state.value.documents.filter { it.status == filter }

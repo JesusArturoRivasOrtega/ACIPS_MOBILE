@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -38,12 +39,32 @@ import java.util.*
 fun WalletScreen(onNavigate: (String) -> Unit, vm: WalletViewModel = hiltViewModel()) {
     val state by vm.state.collectAsState()
     var visible by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<DocumentModel?>(null) }
     LaunchedEffect(Unit) { visible = true; vm.loadDocuments() }
 
     val docs = vm.filteredDocuments
     val validCount   = docs.count { it.status == DocumentStatus.VALID }
     val warningCount = docs.count { it.status == DocumentStatus.WARNING }
     val pendingCount = docs.count { it.status == DocumentStatus.PENDING }
+
+    pendingDelete?.let { doc ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Borrar documento") },
+            text = { Text("Se eliminara ${doc.type.displayName} de tu carpeta.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        vm.deleteDocument(doc.id)
+                        pendingDelete = null
+                    }
+                ) { Text("Borrar", color = AppColors.Error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text("Cancelar") }
+            }
+        )
+    }
 
     Column(modifier = Modifier.fillMaxSize().background(AppColors.Background)) {
         // ── Header ──────────────────────────────────────────────────────────────
@@ -164,6 +185,15 @@ fun WalletScreen(onNavigate: (String) -> Unit, vm: WalletViewModel = hiltViewMod
             }
         }
 
+        state.error?.let { message ->
+            Text(
+                message,
+                color = AppColors.Error,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(horizontal = 20.dp)
+            )
+        }
+
         // ── Documents grid or states ───────────────────────────────────────────
         when {
             state.isLoading -> {
@@ -222,7 +252,11 @@ fun WalletScreen(onNavigate: (String) -> Unit, vm: WalletViewModel = hiltViewMod
                             visible = visible,
                             enter = fadeIn(tween(280, i * 55)) + scaleIn(tween(280, i * 55), 0.85f)
                         ) {
-                            DocumentCard(doc = doc, onScan = { onNavigate(AppRoutes.SCANNER) })
+                            DocumentCard(
+                                doc = doc,
+                                onScan = { onNavigate(AppRoutes.SCANNER) },
+                                onDelete = { pendingDelete = doc }
+                            )
                         }
                     }
                     item(span = { GridItemSpan(2) }) { Spacer(Modifier.height(90.dp)) }
@@ -233,7 +267,7 @@ fun WalletScreen(onNavigate: (String) -> Unit, vm: WalletViewModel = hiltViewMod
 }
 
 @Composable
-private fun DocumentCard(doc: DocumentModel, onScan: () -> Unit) {
+private fun DocumentCard(doc: DocumentModel, onScan: () -> Unit, onDelete: () -> Unit) {
     var pressed by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
         targetValue = if (pressed) 0.96f else 1f,
@@ -269,7 +303,20 @@ private fun DocumentCard(doc: DocumentModel, onScan: () -> Unit) {
                     ) {
                         Text(docEmoji(doc.type), fontSize = 22.sp)
                     }
-                    DocumentStatusChip(status = doc.status)
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
+                            Icon(
+                                Icons.Outlined.Delete,
+                                contentDescription = "Borrar documento",
+                                tint = AppColors.Error,
+                                modifier = Modifier.size(17.dp)
+                            )
+                        }
+                        DocumentStatusChip(status = doc.status)
+                    }
                 }
 
                 Text(

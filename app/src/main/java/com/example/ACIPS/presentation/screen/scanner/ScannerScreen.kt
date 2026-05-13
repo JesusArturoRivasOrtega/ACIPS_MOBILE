@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -164,8 +165,7 @@ fun ScannerScreen(
             if (cameraPermission.status.isGranted) {
                 CameraPreview(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(1.42f)
+                        .fillMaxSize()
                         .clip(RoundedCornerShape(18.dp)),
                     onImageCaptureReady = { imageCapture = it },
                     onCameraControlReady = { cameraControl = it },
@@ -178,6 +178,8 @@ fun ScannerScreen(
 
             ScannerFrame(
                 visible = !isProcessing,
+                aspectRatio = state.documentType.scanAspectRatio,
+                hint = state.documentType.captureHint,
                 isTooDark = state.quality.isTooDark,
                 onEnableTorch = { torchEnabled = true }
             )
@@ -348,6 +350,8 @@ private fun PermissionPanel(onRequestPermission: () -> Unit) {
 @Composable
 private fun ScannerFrame(
     visible: Boolean,
+    aspectRatio: Float,
+    hint: String,
     isTooDark: Boolean,
     onEnableTorch: () -> Unit
 ) {
@@ -359,12 +363,13 @@ private fun ScannerFrame(
         label = "lineProgress"
     )
 
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .aspectRatio(1.42f)
-            .padding(4.dp)
-    ) {
+    val frameModifier = if (aspectRatio >= 1f) {
+        Modifier.fillMaxWidth(0.92f).aspectRatio(aspectRatio)
+    } else {
+        Modifier.fillMaxHeight(0.86f).aspectRatio(aspectRatio)
+    }
+
+    Box(modifier = frameModifier.padding(4.dp)) {
         val corner = AppColors.GoldLight
         val cornerSize = 34.dp
         val cornerWidth = 4.dp
@@ -409,7 +414,7 @@ private fun ScannerFrame(
         }
 
         Text(
-            "Alinea el documento dentro del marco",
+            hint,
             color = Color.White.copy(alpha = 0.9f),
             fontSize = 13.sp,
             modifier = Modifier

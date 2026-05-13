@@ -26,11 +26,12 @@ fun DocumentoResumen.toDocumentModel(index: Int): DocumentModel? {
     }
 
     return DocumentModel(
-        id = sesionId ?: "doc_$index",
+        id = validacionId ?: sesionId ?: "doc_$index",
         type = type,
         status = status,
         lastValidated = createdAt.parseApiDate(),
         notes = observacion?.takeIf { it.isNotBlank() }
+            ?: if (verificadoPorUsuario == true) "Verificado por ti" else null
     )
 }
 

@@ -41,7 +41,16 @@ class AcipsRepository @Inject constructor(
     ): String = withContext(Dispatchers.IO) {
         val perfil = PerfilUsuarioDto(
             edad = profile?.edad?.takeIf { it > 0 },
-            municipio = profile?.municipio?.takeIf { it.isNotBlank() }
+            municipio = profile?.municipio?.takeIf { it.isNotBlank() },
+            sexo = profile?.sexo?.takeIf { it.isNotBlank() },
+            viveZonaRural = profile?.viveZonaRural,
+            tieneSeguridadSocial = profile?.tieneSeguridadSocial,
+            nivelIngresoMensual = profile?.nivelIngresoMensual?.takeIf { it.isNotBlank() },
+            tieneDiscapacidad = profile?.tieneDiscapacidad,
+            estudia = profile?.estudia,
+            situacionLaboral = profile?.situacionLaboral?.takeIf { it.isNotBlank() },
+            numeroHijos = profile?.numeroHijos,
+            viviendaPrecaria = profile?.viviendaPrecaria
         )
         try {
             val response = api.chat(
@@ -62,19 +71,29 @@ class AcipsRepository @Inject constructor(
         documentType: DocumentType,
         context: Context
     ): ValidationResult = withContext(Dispatchers.IO) {
-        val (base64, mimeType) = uriToBase64(uri, context)
-        val clientText = ocrService.extractText(uri, context).takeIf { it.length >= 20 }
-        val uid = getCurrentUserUid()
         try {
-            val response = api.validarDocumento(
-                ValidarDocumentoRequest(
-                    sesionId = UUID.randomUUID().toString(),
-                    requisitoId = documentType.ordinal,
-                    tipoEsperado = documentType.key,
-                    archivoBase64 = base64,
-                    mimeType = mimeType,
-                    usuarioUid = uid,
-                    textoExtraido = clientText
+            val response = api.prevalidarDocumento(buildValidationRequest(uri, documentType, context, guardar = false))
+            mapToValidationResult(response, documentType)
+        } catch (exc: HttpException) {
+            throw IllegalStateException(extractApiErrorMessage(exc), exc)
+        }
+    }
+
+    suspend fun confirmarDocumento(
+        uri: Uri,
+        documentType: DocumentType,
+        context: Context,
+        datosCorregidos: Map<String, Any>
+    ): ValidationResult = withContext(Dispatchers.IO) {
+        try {
+            val response = api.confirmarDocumento(
+                buildValidationRequest(
+                    uri = uri,
+                    documentType = documentType,
+                    context = context,
+                    guardar = true,
+                    datosCorregidos = datosCorregidos,
+                    verificadoPorUsuario = true
                 )
             )
             mapToValidationResult(response, documentType)
@@ -89,6 +108,10 @@ class AcipsRepository @Inject constructor(
 
     suspend fun misDocumentos(): MisDocumentosResponse = withContext(Dispatchers.IO) {
         api.misDocumentos()
+    }
+
+    suspend fun eliminarDocumento(validacionId: String) = withContext(Dispatchers.IO) {
+        api.eliminarDocumento(validacionId)
     }
 
     suspend fun misTramitesVirtuales(): MisTramitesVirtualesResponse = withContext(Dispatchers.IO) {
@@ -111,6 +134,7 @@ class AcipsRepository @Inject constructor(
 
         val datos = dto.datosExtraidos ?: emptyMap()
         return ValidationResult(
+            validationId = dto.validacionId,
             isValid = dto.esCorrecto && dto.legible && dto.vigente,
             documentType = documentType,
             checks = checks,
@@ -119,8 +143,35 @@ class AcipsRepository @Inject constructor(
             extractedCurp = datos["curp"]?.toString(),
             extractedName = (datos["nombre_completo"] ?: datos["nombre_titular"] ?: datos["nombre_fiscal"])?.toString(),
             datosExtraidos = datos,
+            missingFields = dto.camposFaltantes,
             tipoDetectado = dto.tipoDetectado,
-            vigente = dto.vigente
+            vigente = dto.vigente,
+            guardado = dto.guardado,
+            verificadoPorUsuario = dto.verificadoPorUsuario
+        )
+    }
+
+    private suspend fun buildValidationRequest(
+        uri: Uri,
+        documentType: DocumentType,
+        context: Context,
+        guardar: Boolean,
+        datosCorregidos: Map<String, Any>? = null,
+        verificadoPorUsuario: Boolean = false
+    ): ValidarDocumentoRequest {
+        val (base64, mimeType) = uriToBase64(uri, context)
+        val clientText = ocrService.extractText(uri, context).takeIf { it.length >= 20 }
+        return ValidarDocumentoRequest(
+            sesionId = UUID.randomUUID().toString(),
+            requisitoId = documentType.ordinal,
+            tipoEsperado = documentType.key,
+            archivoBase64 = base64,
+            mimeType = mimeType,
+            usuarioUid = getCurrentUserUid(),
+            textoExtraido = clientText,
+            guardar = guardar,
+            datosCorregidos = datosCorregidos,
+            verificadoPorUsuario = verificadoPorUsuario
         )
     }
 

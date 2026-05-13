@@ -13,6 +13,7 @@ data class SyncUserResponse(
 )
 
 data class DocumentoResumen(
+    @SerializedName("validacion_id") val validacionId: String?,
     @SerializedName("sesion_id") val sesionId: String?,
     @SerializedName("tipo_documento") val tipoDocumento: String?,
     @SerializedName("tipo_esperado") val tipoEsperado: String?,
@@ -21,6 +22,7 @@ data class DocumentoResumen(
     @SerializedName("vigente") val vigente: Boolean?,
     @SerializedName("datos_extraidos") val datosExtraidos: Map<String, Any>?,
     @SerializedName("observacion") val observacion: String?,
+    @SerializedName("verificado_por_usuario") val verificadoPorUsuario: Boolean?,
     @SerializedName("created_at") val createdAt: String?
 )
 
