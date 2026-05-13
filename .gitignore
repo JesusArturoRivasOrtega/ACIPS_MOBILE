@@ -1,0 +1,28 @@
+# Gradle / Android
+.gradle/
+**/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+local.properties
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+app/google-services.json
+*.jks
+*.keystore
+*.p12
+*.pem
+
+# IDE / local tooling
+.idea/
+*.iml
+.kotlin/
+.claude/settings.local.json
+
+# OS / logs
+.DS_Store
+Thumbs.db
+*.log

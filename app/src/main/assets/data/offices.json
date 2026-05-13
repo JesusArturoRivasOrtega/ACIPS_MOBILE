@@ -1,0 +1,98 @@
+[
+  {
+    "id": "bienestar_xochimilco",
+    "nombre": "Módulo Bienestar Xochimilco",
+    "dependencia": "Secretaría de Bienestar",
+    "direccion": "Pino 36, Barrio San Juan, Xochimilco, CDMX",
+    "telefono": "800-900-2000",
+    "horario": "Lun–Vie 9:00–17:00",
+    "programas": ["bienestar_pension_adultos", "bienestar_discapacidad", "sembrando_vida"],
+    "lat": 19.2565,
+    "lng": -99.1041,
+    "estado": "Ciudad de México"
+  },
+  {
+    "id": "bienestar_iztapalapa",
+    "nombre": "Módulo Bienestar Iztapalapa",
+    "dependencia": "Secretaría de Bienestar",
+    "direccion": "Av. Ermita Iztapalapa 2000, Col. Barrio San Pablo, Iztapalapa, CDMX",
+    "telefono": "800-900-2000",
+    "horario": "Lun–Vie 9:00–17:00",
+    "programas": ["bienestar_pension_adultos", "bienestar_discapacidad", "tandas_bienestar"],
+    "lat": 19.3566,
+    "lng": -99.0576,
+    "estado": "Ciudad de México"
+  },
+  {
+    "id": "imss_bienestar_central",
+    "nombre": "Unidad Médica IMSS-Bienestar Centro",
+    "dependencia": "IMSS Bienestar",
+    "direccion": "Av. Chapultepec 1, Col. Centro, CDMX",
+    "telefono": "55-5627-6900",
+    "horario": "Lun–Vie 7:00–19:00, Sáb 7:00–14:00",
+    "programas": ["imss_bienestar_salud", "salud_mental_imss", "seguro_vida_jefas_familia"],
+    "lat": 19.4267,
+    "lng": -99.1556,
+    "estado": "Ciudad de México"
+  },
+  {
+    "id": "sep_becas_centro",
+    "nombre": "Centro de Atención SEP — Becas",
+    "dependencia": "SEP",
+    "direccion": "Argentina 28, Col. Centro Histórico, CDMX",
+    "telefono": "800-288-6688",
+    "horario": "Lun–Vie 9:00–15:00",
+    "programas": ["becas_benito_juarez_basica", "becas_benito_juarez_media_superior", "beca_elisa_acuna_superior"],
+    "lat": 19.4341,
+    "lng": -99.1367,
+    "estado": "Ciudad de México"
+  },
+  {
+    "id": "stps_jovenes",
+    "nombre": "Oficina Jóvenes Construyendo el Futuro",
+    "dependencia": "Secretaría del Trabajo",
+    "direccion": "Periférico Sur 4271, Col. Fuentes del Pedregal, CDMX",
+    "telefono": "55-3000-2700",
+    "horario": "Lun–Vie 9:00–16:00",
+    "programas": ["jovenes_construyendo_futuro"],
+    "lat": 19.3050,
+    "lng": -99.2031,
+    "estado": "Ciudad de México"
+  },
+  {
+    "id": "sedatu_vivienda",
+    "nombre": "Delegación SEDATU CDMX",
+    "dependencia": "SEDATU",
+    "direccion": "Insurgentes Sur 1480, Col. Barrio Actipan, Benito Juárez, CDMX",
+    "telefono": "55-5141-3600",
+    "horario": "Lun–Vie 9:00–14:00",
+    "programas": ["casa_digna"],
+    "lat": 19.3769,
+    "lng": -99.1706,
+    "estado": "Ciudad de México"
+  },
+  {
+    "id": "inpi_centro",
+    "nombre": "Centro Coordinador INPI",
+    "dependencia": "INPI",
+    "direccion": "Av. Revolución 1279, Col. Tlacopac, Álvaro Obregón, CDMX",
+    "telefono": "55-9183-2100",
+    "horario": "Lun–Vie 9:00–15:00",
+    "programas": ["apoyo_indigenas_inpi"],
+    "lat": 19.3522,
+    "lng": -99.2011,
+    "estado": "Ciudad de México"
+  },
+  {
+    "id": "bienestar_ecatepec",
+    "nombre": "Módulo Bienestar Ecatepec",
+    "dependencia": "Secretaría de Bienestar",
+    "direccion": "Av. Central s/n, Col. Ciudad Azteca, Ecatepec, Estado de México",
+    "telefono": "800-900-2000",
+    "horario": "Lun–Vie 8:30–16:30",
+    "programas": ["bienestar_pension_adultos", "bienestar_discapacidad"],
+    "lat": 19.6026,
+    "lng": -99.0281,
+    "estado": "Estado de México"
+  }
+]
