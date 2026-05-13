@@ -93,6 +93,7 @@ fun AcipsBottomNavBar(
             )
             .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
             .background(AppColors.NavBarBg)
+            .navigationBarsPadding()
     ) {
         Row(
             modifier = Modifier
