@@ -62,7 +62,7 @@ fun AppNavHost(vm: AuthViewModel = hiltViewModel()) {
     }
 
     Scaffold(
-        contentWindowInsets = WindowInsets(0),
+        contentWindowInsets = WindowInsets.statusBars,
         bottomBar = {
             if (showBottomBar) {
                 AcipsBottomNavBar(
