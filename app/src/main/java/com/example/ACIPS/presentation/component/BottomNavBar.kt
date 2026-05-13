@@ -3,12 +3,15 @@ package com.example.acips.presentation.component
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,6 +21,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.acips.core.constants.AppColors
@@ -30,7 +34,7 @@ enum class NavTab(
     val unselectedIcon: ImageVector
 ) {
     HOME(AppRoutes.HOME, "Inicio", Icons.Filled.Home, Icons.Outlined.Home),
-    APOYOS(AppRoutes.RESULTS, "Mis Apoyos", Icons.Filled.CardGiftcard, Icons.Outlined.CardGiftcard),
+    APOYOS(AppRoutes.RESULTS, "Apoyos", Icons.Filled.CardGiftcard, Icons.Outlined.CardGiftcard),
     TRAMITES(AppRoutes.TRAMITES, "Trámites", Icons.Filled.Assignment, Icons.Outlined.Assignment),
     PROFILE(AppRoutes.PROFILE, "Perfil", Icons.Filled.Person, Icons.Outlined.Person)
 }
@@ -41,115 +45,163 @@ fun AcipsBottomNavBar(
     onNavigate: (String) -> Unit,
     onScanClick: () -> Unit
 ) {
-    // Glow pulse for central FAB
-    val glowTransition = rememberInfiniteTransition(label = "fabGlow")
-    val glowAlpha by glowTransition.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 0.75f,
-        animationSpec = infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "glowAlpha"
+    // Dual-wave pulsing glow for FAB
+    val fabGlow = rememberInfiniteTransition(label = "fabGlow")
+
+    val ring1Alpha by fabGlow.animateFloat(
+        initialValue = 0.55f, targetValue = 0f,
+        animationSpec = infiniteRepeatable(
+            tween(1500, easing = FastOutSlowInEasing),
+            RepeatMode.Restart
+        ),
+        label = "r1a"
     )
-    val glowScale by glowTransition.animateFloat(
-        initialValue = 1.0f,
-        targetValue = 1.28f,
-        animationSpec = infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "glowScale"
+    val ring1Scale by fabGlow.animateFloat(
+        initialValue = 1f, targetValue = 1.8f,
+        animationSpec = infiniteRepeatable(
+            tween(1500, easing = FastOutSlowInEasing),
+            RepeatMode.Restart
+        ),
+        label = "r1s"
+    )
+    val ring2Alpha by fabGlow.animateFloat(
+        initialValue = 0.4f, targetValue = 0f,
+        animationSpec = infiniteRepeatable(
+            tween(1500, delayMillis = 550, easing = FastOutSlowInEasing),
+            RepeatMode.Restart
+        ),
+        label = "r2a"
+    )
+    val ring2Scale by fabGlow.animateFloat(
+        initialValue = 1f, targetValue = 1.8f,
+        animationSpec = infiniteRepeatable(
+            tween(1500, delayMillis = 550, easing = FastOutSlowInEasing),
+            RepeatMode.Restart
+        ),
+        label = "r2s"
     )
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(elevation = 12.dp)
-            .background(AppColors.White)
-            .padding(bottom = 8.dp)
+            .shadow(
+                elevation = 20.dp,
+                shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+                clip = false,
+                ambientColor = AppColors.ShadowPrimary,
+                spotColor = AppColors.ShadowPrimary
+            )
+            .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
+            .background(AppColors.NavBarBg)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(72.dp),
+                .height(78.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
             NavTab.entries.forEachIndexed { index, tab ->
+
+                // Central glowing FAB at index == 2
                 if (index == 2) {
-                    // Central glowing scan FAB
-                    Box(contentAlignment = Alignment.Center) {
-                        // Outer glow ring
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.size(74.dp)
+                    ) {
+                        // Ring 2 (outer)
                         Box(
                             modifier = Modifier
-                                .size(60.dp)
-                                .scale(glowScale)
+                                .size(56.dp)
+                                .scale(ring2Scale)
                                 .clip(CircleShape)
-                                .background(
-                                    Brush.radialGradient(
-                                        colors = listOf(
-                                            AppColors.Primary.copy(alpha = glowAlpha),
-                                            Color.Transparent
-                                        )
-                                    )
-                                )
+                                .background(AppColors.Primary.copy(alpha = ring2Alpha))
+                        )
+                        // Ring 1 (inner)
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .scale(ring1Scale)
+                                .clip(CircleShape)
+                                .background(AppColors.Primary.copy(alpha = ring1Alpha))
                         )
                         // FAB button
-                        IconButton(
-                            onClick = onScanClick,
+                        Box(
                             modifier = Modifier
                                 .size(58.dp)
                                 .clip(CircleShape)
                                 .background(
                                     Brush.linearGradient(
-                                        colors = listOf(AppColors.Primary, AppColors.PrimaryLight)
+                                        listOf(AppColors.Primary, AppColors.TechPurple)
                                     )
                                 )
+                                .clickable { onScanClick() },
+                            contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 Icons.Filled.PhotoCamera,
                                 contentDescription = "Escanear",
                                 tint = Color.White,
-                                modifier = Modifier.size(28.dp)
+                                modifier = Modifier.size(27.dp)
                             )
                         }
                     }
                 }
 
-                val isSelected = currentRoute == tab.route || currentRoute?.startsWith(tab.route + "/") == true
+                // Regular nav tab
+                val isSelected = currentRoute == tab.route ||
+                        currentRoute?.startsWith(tab.route + "/") == true
                 val iconColor by animateColorAsState(
-                    targetValue = if (isSelected) AppColors.Primary else AppColors.TextSecondary,
-                    animationSpec = tween(200),
-                    label = "iconColor_${tab.name}"
+                    targetValue = if (isSelected) Color.White else AppColors.TextHint,
+                    animationSpec = tween(250),
+                    label = "ic_${tab.name}"
                 )
                 val tabScale by animateFloatAsState(
-                    targetValue = if (isSelected) 1.1f else 1f,
+                    targetValue = if (isSelected) 1.05f else 1f,
                     animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                    label = "tabScale_${tab.name}"
+                    label = "ts_${tab.name}"
                 )
 
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.weight(1f).scale(tabScale)
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .scale(tabScale)
                 ) {
-                    Box(contentAlignment = Alignment.TopCenter) {
-                        if (isSelected) {
-                            Box(
-                                modifier = Modifier
-                                    .offset(y = (-2).dp)
-                                    .size(width = 24.dp, height = 3.dp)
-                                    .clip(CircleShape)
-                                    .background(AppColors.Primary)
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(
+                                if (isSelected) Brush.linearGradient(
+                                    listOf(AppColors.Primary, AppColors.PrimaryLight)
+                                ) else Brush.linearGradient(
+                                    listOf(Color.Transparent, Color.Transparent)
+                                )
                             )
-                        }
-                        IconButton(onClick = { onNavigate(tab.route) }) {
+                            .clickable { onNavigate(tab.route) }
+                            .padding(horizontal = 13.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
                             Icon(
                                 if (isSelected) tab.selectedIcon else tab.unselectedIcon,
                                 contentDescription = tab.label,
-                                tint = iconColor
+                                tint = iconColor,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Text(
+                                tab.label,
+                                fontSize = 9.sp,
+                                color = iconColor,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                             )
                         }
                     }
-                    Text(
-                        tab.label,
-                        fontSize = 10.sp,
-                        color = iconColor
-                    )
                 }
             }
         }

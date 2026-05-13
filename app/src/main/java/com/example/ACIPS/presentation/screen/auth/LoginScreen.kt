@@ -1,6 +1,7 @@
 package com.example.acips.presentation.screen.auth
 
 import androidx.compose.animation.*
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -14,6 +15,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusDirection
@@ -43,50 +45,50 @@ fun LoginScreen(
     onNavigate: (String) -> Unit,
     vm: AuthViewModel = hiltViewModel()
 ) {
-    var isLogin by remember { mutableStateOf(true) }
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var confirmPassword by remember { mutableStateOf("") }
-    var name by remember { mutableStateOf("") }
-    var passwordVisible by remember { mutableStateOf(false) }
+    var isLogin          by remember { mutableStateOf(true) }
+    var email            by remember { mutableStateOf("") }
+    var password         by remember { mutableStateOf("") }
+    var confirmPassword  by remember { mutableStateOf("") }
+    var name             by remember { mutableStateOf("") }
+    var passwordVisible  by remember { mutableStateOf(false) }
     var confirmPasswordVisible by remember { mutableStateOf(false) }
     var showPasswordReset by remember { mutableStateOf(false) }
-    var resetEmail by remember { mutableStateOf("") }
-    var resetSent by remember { mutableStateOf(false) }
-    var visible by remember { mutableStateOf(false) }
+    var resetEmail       by remember { mutableStateOf("") }
+    var resetSent        by remember { mutableStateOf(false) }
+    var visible          by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
 
     val authState by vm.authState.collectAsState()
     val isLoading = authState is AuthState.Loading
-    val errorMsg = (authState as? AuthState.Error)?.message
-
+    val errorMsg  = (authState as? AuthState.Error)?.message
     val passwordMismatch = !isLogin && confirmPassword.isNotBlank() && password != confirmPassword
 
-    LaunchedEffect(Unit) {
-        delay(100)
-        visible = true
-    }
-
+    LaunchedEffect(Unit) { delay(80); visible = true }
     LaunchedEffect(authState) {
-        if (authState is AuthState.Success) {
-            onNavigate(AppRoutes.HOME)
-        }
+        if (authState is AuthState.Success) onNavigate(AppRoutes.HOME)
     }
 
     val logoScale by animateFloatAsState(
-        targetValue = if (visible) 1f else 0.7f,
+        targetValue = if (visible) 1f else 0.6f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
         label = "logoScale"
     )
 
+    // Animated floating blobs
+    val infinite = rememberInfiniteTransition(label = "loginBlobs")
+    val blob1Y by infinite.animateFloat(-18f, 18f,
+        infiniteRepeatable(tween(3000, easing = FastOutSlowInEasing), RepeatMode.Reverse), "lb1")
+    val blob2Y by infinite.animateFloat(14f, -14f,
+        infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse), "lb2")
+    val blob3X by infinite.animateFloat(-10f, 10f,
+        infiniteRepeatable(tween(3400, easing = FastOutSlowInEasing), RepeatMode.Reverse), "lb3")
+
     fun doAuth() {
         if (email.isBlank() || password.isBlank()) return
         focusManager.clearFocus()
-        if (isLogin) {
-            vm.login(email, password)
-        } else {
-            if (name.isBlank()) return
-            if (password != confirmPassword) return
+        if (isLogin) vm.login(email, password)
+        else {
+            if (name.isBlank() || password != confirmPassword) return
             vm.register(name, email = email, password = password)
         }
     }
@@ -102,75 +104,142 @@ fun LoginScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
+        // Full gradient background
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.42f)
-                .background(Brush.linearGradient(listOf(AppColors.Primary, AppColors.PrimaryLight)))
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF3A0014), AppColors.Primary, AppColors.PrimaryLight)
+                    )
+                )
+        )
+
+        // Animated blobs in header area
+        Box(
+            modifier = Modifier
+                .offset(x = (-50).dp, y = (blob1Y - 60).dp)
+                .size(180.dp)
+                .clip(CircleShape)
+                .background(
+                    Brush.radialGradient(listOf(Color.White.copy(0.12f), Color.Transparent))
+                )
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = 40.dp, y = (blob2Y + 20).dp)
+                .size(140.dp)
+                .clip(CircleShape)
+                .background(
+                    Brush.radialGradient(listOf(AppColors.GoldLight.copy(0.18f), Color.Transparent))
+                )
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .offset(x = blob3X.dp, y = 100.dp)
+                .size(100.dp)
+                .clip(CircleShape)
+                .background(
+                    Brush.radialGradient(listOf(AppColors.TechPurple.copy(0.2f), Color.Transparent))
+                )
         )
 
         Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(Modifier.height(48.dp))
+            Spacer(Modifier.height(56.dp))
 
+            // Logo section
             AnimatedVisibility(visible = visible, enter = fadeIn() + scaleIn()) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.scale(logoScale)
                 ) {
-                    Box(
-                        modifier = Modifier.size(80.dp).clip(CircleShape).background(Color.White),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("🛡️", fontSize = 36.sp)
+                    // Shield in glowing circle
+                    Box(contentAlignment = Alignment.Center) {
+                        Box(
+                            modifier = Modifier
+                                .size(88.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.radialGradient(
+                                        listOf(Color.White.copy(0.25f), Color.Transparent)
+                                    )
+                                )
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(72.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.18f))
+                                .border(1.5.dp, Color.White.copy(0.3f), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("🛡️", fontSize = 32.sp)
+                        }
                     }
-                    Spacer(Modifier.height(12.dp))
-                    Text("ACIPS", color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
-                    Text("Tu derecho, en tus manos", color = Color.White.copy(0.9f), fontSize = 14.sp)
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        "ACIPS",
+                        color = Color.White,
+                        fontSize = 38.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 4.sp
+                    )
+                    Text(
+                        "Tu derecho, en tus manos",
+                        color = Color.White.copy(0.85f),
+                        fontSize = 14.sp,
+                        letterSpacing = 0.3.sp
+                    )
                 }
             }
 
-            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.height(36.dp))
 
+            // Glass card
             AnimatedVisibility(
                 visible = visible,
                 enter = fadeIn(tween(400, 200)) + slideInVertically(tween(400, 200)) { 80 }
             ) {
                 Card(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                    shape = RoundedCornerShape(24.dp),
-                    elevation = CardDefaults.cardElevation(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp),
+                    shape = RoundedCornerShape(28.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                     colors = CardDefaults.cardColors(containerColor = AppColors.White)
                 ) {
                     Column(
                         modifier = Modifier.padding(24.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        // Tab selector
-                        Row(
+                        // Animated tab selector
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(AppColors.GrayLight),
-                            horizontalArrangement = Arrangement.Center
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(AppColors.GrayLight)
                         ) {
-                            TabOption("Iniciar sesión", isLogin) {
-                                isLogin = true
-                                vm.resetState()
-                            }
-                            TabOption("Crear cuenta", !isLogin) {
-                                isLogin = false
-                                vm.resetState()
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                TabOption("Iniciar sesión", isLogin) {
+                                    isLogin = true; vm.resetState()
+                                }
+                                TabOption("Crear cuenta", !isLogin) {
+                                    isLogin = false; vm.resetState()
+                                }
                             }
                         }
 
-                        // ── Registro: nombre completo ────────────────────────────
                         AnimatedVisibility(
                             visible = !isLogin,
-                            enter = expandVertically() + fadeIn(),
-                            exit = shrinkVertically() + fadeOut()
+                            enter = expandVertically(spring()) + fadeIn(),
+                            exit = shrinkVertically(spring()) + fadeOut()
                         ) {
                             AcipsField(
                                 value = name, onValueChange = { name = it },
@@ -181,7 +250,6 @@ fun LoginScreen(
                             )
                         }
 
-                        // ── Correo ───────────────────────────────────────────────
                         AcipsField(
                             value = email, onValueChange = { email = it },
                             label = "Correo electrónico",
@@ -191,7 +259,6 @@ fun LoginScreen(
                             onImeAction = { focusManager.moveFocus(FocusDirection.Down) }
                         )
 
-                        // ── Contraseña ───────────────────────────────────────────
                         AcipsField(
                             value = password, onValueChange = { password = it },
                             label = "Contraseña",
@@ -202,16 +269,14 @@ fun LoginScreen(
                             onPasswordToggle = { passwordVisible = !passwordVisible },
                             imeAction = if (isLogin) ImeAction.Done else ImeAction.Next,
                             onImeAction = {
-                                if (isLogin) doAuth()
-                                else focusManager.moveFocus(FocusDirection.Down)
+                                if (isLogin) doAuth() else focusManager.moveFocus(FocusDirection.Down)
                             }
                         )
 
-                        // ── Registro: repetir contraseña ─────────────────────────
                         AnimatedVisibility(
                             visible = !isLogin,
-                            enter = expandVertically() + fadeIn(),
-                            exit = shrinkVertically() + fadeOut()
+                            enter = expandVertically(spring()) + fadeIn(),
+                            exit = shrinkVertically(spring()) + fadeOut()
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 AcipsField(
@@ -237,23 +302,25 @@ fun LoginScreen(
                             }
                         }
 
-                        // ── Error message ────────────────────────────────────────
                         AnimatedVisibility(visible = errorMsg != null) {
                             Card(
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 colors = CardDefaults.cardColors(containerColor = AppColors.ErrorLight),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Row(modifier = Modifier.padding(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Icon(Icons.Filled.Error, null, tint = AppColors.Error, modifier = Modifier.size(16.dp))
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Filled.Error, null,
+                                        tint = AppColors.Error, modifier = Modifier.size(16.dp))
                                     Text(errorMsg ?: "", color = AppColors.Error, fontSize = 13.sp)
                                 }
                             }
                         }
 
-                        // ── Botón principal ──────────────────────────────────────
-                        val canSubmit = !isLoading &&
-                                email.isNotBlank() && password.isNotBlank() &&
+                        val canSubmit = !isLoading && email.isNotBlank() && password.isNotBlank() &&
                                 (isLogin || (name.isNotBlank() && confirmPassword.isNotBlank() && !passwordMismatch))
 
                         AcipsPrimaryButton(
@@ -266,7 +333,6 @@ fun LoginScreen(
                             enabled = canSubmit
                         )
 
-                        // ── ¿Olvidaste contraseña? (solo login) ──────────────────
                         if (isLogin) {
                             AcipsTextButton(
                                 text = "¿Olvidaste tu contraseña?",
@@ -274,23 +340,24 @@ fun LoginScreen(
                             )
                         }
 
-                        // ── Nota de privacidad ───────────────────────────────────
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(Icons.Filled.Security, null, tint = AppColors.TextHint, modifier = Modifier.size(14.dp))
+                            Icon(Icons.Filled.Security, null,
+                                tint = AppColors.TextHint, modifier = Modifier.size(14.dp))
                             Text(
                                 "Tus datos están cifrados y protegidos",
-                                fontSize = 11.sp, color = AppColors.TextHint, textAlign = TextAlign.Center
+                                fontSize = 11.sp, color = AppColors.TextHint,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
                 }
             }
 
-            Spacer(Modifier.height(40.dp))
+            Spacer(Modifier.height(48.dp))
         }
     }
 }
@@ -313,8 +380,7 @@ private fun PasswordResetDialog(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Ingresa tu correo y te enviaremos un enlace para restablecer tu contraseña.")
                     OutlinedTextField(
-                        value = email,
-                        onValueChange = onEmailChange,
+                        value = email, onValueChange = onEmailChange,
                         label = { Text("Correo electrónico") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         singleLine = true,
@@ -337,23 +403,30 @@ private fun PasswordResetDialog(
         dismissButton = {
             if (!sent) TextButton(onClick = onDismiss) { Text("Cancelar") }
         },
-        shape = RoundedCornerShape(20.dp)
+        shape = RoundedCornerShape(24.dp)
     )
 }
 
 @Composable
 private fun RowScope.TabOption(text: String, isSelected: Boolean, onClick: () -> Unit) {
+    val bgColor by animateColorAsState(
+        targetValue = if (isSelected) AppColors.Primary else Color.Transparent,
+        animationSpec = tween(250),
+        label = "tabBg"
+    )
     Box(
         modifier = Modifier
             .weight(1f)
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (isSelected) AppColors.Primary else Color.Transparent)
+            .clip(RoundedCornerShape(14.dp))
+            .background(bgColor)
             .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
+            .padding(vertical = 13.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+            text,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
             color = if (isSelected) Color.White else AppColors.TextSecondary
         )
     }
@@ -377,7 +450,9 @@ private fun AcipsField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },
-        leadingIcon = { Icon(icon, null, tint = if (isError) AppColors.Error else AppColors.Primary) },
+        leadingIcon = {
+            Icon(icon, null, tint = if (isError) AppColors.Error else AppColors.Primary)
+        },
         trailingIcon = if (isPassword) ({
             IconButton(onClick = onPasswordToggle) {
                 Icon(
@@ -386,11 +461,12 @@ private fun AcipsField(
                 )
             }
         }) else null,
-        visualTransformation = if (isPassword && !passwordVisible) PasswordVisualTransformation() else VisualTransformation.None,
+        visualTransformation = if (isPassword && !passwordVisible)
+            PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
         keyboardActions = KeyboardActions(onAny = { onImeAction() }),
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         singleLine = true,
         isError = isError,
         colors = OutlinedTextFieldDefaults.colors(
